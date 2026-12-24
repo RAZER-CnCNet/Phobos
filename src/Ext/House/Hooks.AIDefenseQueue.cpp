@@ -263,7 +263,8 @@ void HouseExt::UpdateAIDefenseQueue()
 // near the base. Clearing the reserved cell gives it such a cell right away.
 static void ClearOccupiedBaseNode(HouseClass* pHouse, const BuildingTypeClass* pType)
 {
-	if (pType->Wall || pType->FirestormWall || pType->PowersUpBuilding[0])
+	// These go on top of other buildings, or have their node deleted by the game if there is no place.
+	if (pType->Wall || pType->FirestormWall || pType->Gate || pType->LaserFencePost || pType->PowersUpBuilding[0])
 		return;
 
 	using GetNextNode = BaseNodeClass*(__thiscall*)(BaseClass*, int typeIndex);
