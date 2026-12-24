@@ -782,12 +782,18 @@ void TechnoExt::GetValuesForDisplay(TechnoClass* pThis, TechnoTypeClass* pType, 
 			}
 			else if (infoIndex == 2)
 			{
-				if (pHouse->IsControlledByHuman() && pThis->IsPrimaryFactory && pBuildingType->Factory == AbstractType::BuildingType)
+				// The AI only uses it with AI.BasePlan.ParallelDefenses, and has no primary Construction Yard.
+				if ((!pHouse->IsControlledByHuman() || pThis->IsPrimaryFactory) && pBuildingType->Factory == AbstractType::BuildingType)
 					return pHouse->Primary_ForDefenses;
 			}
 			else if (!pHouse->IsControlledByHuman())
 			{
-				return static_cast<BuildingClass*>(pThis)->Factory;
+				const auto pFactory = static_cast<BuildingClass*>(pThis)->Factory;
+
+				if ((pFactory && pFactory->Object) || pBuildingType->Factory != AbstractType::BuildingType)
+					return pFactory;
+				else
+					return pHouse->Primary_ForDefenses;
 			}
 			else if (pThis->IsPrimaryFactory)
 			{

@@ -20,11 +20,12 @@ DEFINE_HOOK(0x4FE713, HouseClass_AI_BaseConstructionUpdate_AIPower, 0x6)
 
 	auto const& power = BuildingTypeExt::Fetch(pType)->AI_Power;
 	auto const delta = HouseExt::Fetch(pThis)->AIPowerDelta;
-	if (!power.isset() && delta == 0)
+	auto const pendingDrain = HouseExt::GetAIPendingPowerDrain(pThis);
+	if (!power.isset() && delta == 0 && pendingDrain == 0)
 		return 0;
 
 	const auto nodeDrain = Math::max(-BuildingTypeExt::GetAIPower(pType), 0LL);
-	const auto available = static_cast<std::int64_t>(pThis->PowerOutput) - pThis->PowerDrain + delta;
+	const auto available = static_cast<std::int64_t>(pThis->PowerOutput) - pThis->PowerDrain + delta - pendingDrain;
 	const auto required = nodeDrain + pThis->PowerSurplus;
 
 	// The following exemption chain only tests the sign of ESI. Keep even the

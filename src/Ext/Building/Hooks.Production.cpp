@@ -34,6 +34,33 @@ DEFINE_HOOK(0x4401BB, BuildingClass_AI_PickWithFreeDocks, 0x6)
 	return 0;
 }
 
+// Without AllowParallelAIQueues, Ares lets one factory of a kind work at a time. It forgets which one when the AI gives up
+// a defense that was built in parallel, and another Construction Yard would build the same building again. Skip that one
+// before the hook of Ares at 0x4502F4 remembers it as the one that works.
+DEFINE_HOOK(0x450292, BuildingClass_UpdateFactory_ParallelDefenses, 0x6)
+{
+	enum { Skip = 0x4503CA };
+
+	GET(BuildingClass*, pThis, ESI);
+
+	if (!RulesExt::Global()->AI_BasePlan_ParallelDefenses
+		|| RulesExt::Global()->AllowParallelAIQueues
+		|| pThis->Type->Factory != AbstractType::BuildingType
+		|| pThis->Factory
+		|| pThis->Owner->IsControlledByHuman())
+	{
+		return 0;
+	}
+
+	for (const auto pConYard : pThis->Owner->ConYards)
+	{
+		if (pConYard != pThis && pConYard->Factory)
+			return Skip;
+	}
+
+	return 0;
+}
+
 DEFINE_HOOK(0x4502F4, BuildingClass_Update_Factory_Phobos, 0x6)
 {
 	GET(BuildingClass*, pThis, ESI);

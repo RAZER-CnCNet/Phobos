@@ -6,6 +6,7 @@
 #include <FileFormats/HVA.h>
 
 #include <Ext/BuildingType/Body.h>
+#include <Ext/House/Body.h>
 #include <Ext/Unit/Body.h>
 #include <Ext/Anim/Body.h>
 #include <Ext/SWType/Body.h>
@@ -826,6 +827,7 @@ DEFINE_HOOK(0x6D9781, Tactical_RenderLayers_DrawInfoTipAndSpiedSelection, 0x5)
 
 		Point2D centeredPoint = { pLocation->X, pLocation->Y - yOffest };
 		pBuilding->DrawInfoTipAndSpiedSelection(&centeredPoint, &DSurface::ViewBounds);
+		HouseExt::DrawAIDefenseCameo(pBuilding, centeredPoint);
 	}
 
 	return 0;
