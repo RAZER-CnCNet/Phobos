@@ -1,6 +1,7 @@
 #include "Body.h"
 
 #include <FactoryClass.h>
+#include <Surface.h>
 #include <VocClass.h>
 
 #include <Ext/BuildingType/Body.h>
@@ -279,7 +280,7 @@ void HouseExt::PlaceAIDefense()
 	{
 		if (result == KickOutResult::Succeeded)
 		{
-			VocClass::PlayAt(pConYard->Type->CreateUnitSound, pConYard->Location);
+			VocClass::PlayIndexAtPos(pConYard->Type->CreateUnitSound, pConYard->Location);
 			pThis->RegisterJustBuilt(pBuilding);
 			pFactory->CompletedProduction();
 		}
@@ -300,6 +301,28 @@ void HouseExt::PlaceAIDefense()
 
 	if (pBuildingYard && pBuildingYard->Factory)
 		this->Factory_BuildingType = pBuildingYard;
+}
+
+// Observers, and players that have infiltrated it, see the cameo of what a selected Construction Yard builds. It is taken
+// from the factory of the building, so lend it the one of the defense queue to get a second cameo next to the first.
+void HouseExt::DrawAIDefenseCameo(BuildingClass* pConYard, Point2D location)
+{
+	const auto pOwner = pConYard->Owner;
+
+	if (pConYard->Type->Factory != AbstractType::BuildingType || pOwner->IsControlledByHuman() || !GetTypeInDefenseQueue(pOwner))
+		return;
+
+	// Without a cameo, the function shows the info tip once more.
+	if (!HouseClass::IsCurrentPlayerObserver() && !pConYard->DisplayProductionTo.Contains(HouseClass::CurrentPlayer))
+		return;
+
+	constexpr int CameoWidth = 60;
+	constexpr int Spacing = 2;
+	location.X += CameoWidth + Spacing;
+
+	const auto pFactory = std::exchange(pConYard->Factory, pOwner->Primary_ForDefenses);
+	pConYard->DrawInfoTipAndSpiedSelection(&location, &DSurface::ViewBounds);
+	pConYard->Factory = pFactory;
 }
 
 DEFINE_HOOK(0x4FE3E0, HouseClass_AI_BaseConstructionUpdate_DefenseQueue, 0x5)

@@ -755,6 +755,7 @@ AI.BasePlan.Rebuild=      ; boolean, defaults to [AI] -> AI.BasePlan.Rebuild
 - The AI still follows its base plan. What is built in parallel comes from the same plan, and is never more than one other building ahead of it.
 - The other buildings come first if the credits left after paying for the current one would be below `[General] -> AIAlternateProductionCreditCutoff`. In that case the AI only builds one `BuildCat=Combat` building after each other building, and none while it builds a refinery.
 - The power needs of both buildings are counted together when the AI decides if it needs another power plant.
+- Observers, and players who infiltrated the Construction Yard, see the cameos of both buildings next to each other when they select it.
 
 In `rulesmd.ini`:
 ```ini

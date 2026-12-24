@@ -252,6 +252,7 @@ public:
 
 	static bool SkipsBaseNode(HouseClass* pThis, int nodeIndex);
 	static std::int64_t GetAIPendingPowerDrain(HouseClass* pThis);
+	static void DrawAIDefenseCameo(BuildingClass* pConYard, Point2D location);
 
 	static void CalculatePowerSurplus(HouseClass* pThis);
 	static void CalculatePowerSurplus(HouseClass* pThis, std::int64_t aiPowerDrain);
