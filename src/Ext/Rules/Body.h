@@ -580,6 +580,7 @@ public:
 		Valueable<bool> ExtendedBuildingPlacing;
 		Valueable<bool> AI_Power_AffectedByEnhancers;
 		Valueable<bool> AI_BasePlan_Rebuild;
+		Valueable<bool> AI_BasePlan_ParallelDefenses;
 
 		Valueable<bool> ExtendedHealthBarDrawing;
 
@@ -1100,6 +1101,7 @@ public:
 			, ExtendedHealthBarDrawing { false }
 			, AI_Power_AffectedByEnhancers { true }
 			, AI_BasePlan_Rebuild { true }
+			, AI_BasePlan_ParallelDefenses { false }
 
 			, Passengers_KeepPlanningNode { true }
 		{ }

@@ -93,6 +93,9 @@ DEFINE_HOOK(0x42EB65, BaseClass_GetBaseNodeIndex_Rebuild, 0x5)
 		return SkipNode;
 	}
 
+	if (queryType == -1 && HouseExt::SkipsBaseNode(pBase->Owner, nodeIndex))
+		return SkipNode;
+
 	return queryType == -1 ? QueryNext : QueryType;
 }
 

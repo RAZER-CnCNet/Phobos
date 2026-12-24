@@ -106,6 +106,7 @@
     <!-- src\Ext\House -->
     <ClCompile Include="src\Ext\House\Body.cpp" />
     <ClCompile Include="src\Ext\House\Power.cpp" />
+    <ClCompile Include="src\Ext\House\Hooks.AIDefenseQueue.cpp" />
     <ClCompile Include="src\Ext\House\Hooks.AINavalProduction.cpp" />
     <ClCompile Include="src\Ext\House\Hooks.AIPower.cpp" />
     <ClCompile Include="src\Ext\House\Hooks.cpp" />

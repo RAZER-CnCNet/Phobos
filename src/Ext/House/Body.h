@@ -106,6 +106,8 @@ public:
 	HouseExt::PlacingBuildingStruct Combat;
 	std::int64_t AIPowerDelta;
 
+	CDTimerClass AIDefensePlacementTimer;
+
 	HouseExt(HouseClass* OwnerObject) : AbstractExt(OwnerObject)
 		, PowerPlantEnhancers {}
 		, OwnedLimboDeliveredBuildings {}
@@ -146,6 +148,7 @@ public:
 		, Common {}
 		, Combat {}
 		, AIPowerDelta { 0 }
+		, AIDefensePlacementTimer {}
 	{ }
 
 	bool OwnsLimboDeliveredBuilding(BuildingClass* pBuilding) const;
@@ -166,6 +169,8 @@ public:
 	virtual void OnDetach(BuildingClass* pTarget, bool removed) override;
 
 	void UpdateVehicleProduction();
+	void UpdateAIDefenseQueue();
+	void PlaceAIDefense();
 
 	virtual void LoadFromStream(PhobosStreamReader& Stm) override;
 	virtual void SaveToStream(PhobosStreamWriter& Stm) override;
@@ -244,6 +249,9 @@ public:
 
 	static CanBuildResult BuildLimitGroupUpgradeCheck(const HouseClass* pThis, const TechnoTypeClass* pItem, bool buildLimitOnly, bool includeQueued);
 	static bool ReachedBuildLimit(const HouseClass* pHouse, const TechnoTypeClass* pType, bool ignoreQueued);
+
+	static bool SkipsBaseNode(HouseClass* pThis, int nodeIndex);
+	static std::int64_t GetAIPendingPowerDrain(HouseClass* pThis);
 
 	static void CalculatePowerSurplus(HouseClass* pThis);
 	static void CalculatePowerSurplus(HouseClass* pThis, std::int64_t aiPowerDrain);
