@@ -753,7 +753,7 @@ AI.BasePlan.Rebuild=      ; boolean, defaults to [AI] -> AI.BasePlan.Rebuild
 
 - `AI.BasePlan.ParallelDefenses=true` allows the AI to build a building with `BuildCat=Combat` (defenses, superweapons and walls) at the same time as any other building, just like human players do with the two building tabs of the sidebar. A single Construction Yard is enough for that. It applies in campaigns, skirmish and multiplayer.
 - The AI still follows its base plan. What is built in parallel comes from the same plan, and is never more than one other building ahead of it.
-- The other buildings come first if the credits left after paying for the current one would be below `[General] -> AIAlternateProductionCreditCutoff`. In that case the AI only builds one `BuildCat=Combat` building after each other building, and none while it builds a refinery.
+- The other buildings come first if the credits left after paying for the current one would be below `[General] -> AIAlternateProductionCreditCutoff`. In that case the AI only starts one `BuildCat=Combat` building after each other building, and none while it builds a refinery. One that is already in production continues.
 - The power needs of both buildings are counted together when the AI decides if it needs another power plant.
 - Observers, and players who infiltrated the Construction Yard, see the cameos of both buildings next to each other when they select it.
 

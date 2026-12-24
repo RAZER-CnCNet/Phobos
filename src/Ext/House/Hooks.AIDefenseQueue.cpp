@@ -1,6 +1,7 @@
 #include "Body.h"
 
 #include <FactoryClass.h>
+#include <MapClass.h>
 #include <Surface.h>
 #include <VocClass.h>
 
@@ -47,10 +48,14 @@ static BuildingTypeClass* GetTypeInDefenseQueue(const HouseClass* pHouse)
 	return pBuilding ? pBuilding->Type : nullptr;
 }
 
+// Skips what keeps a Construction Yard from building for its own queue as well.
 static BuildingClass* GetReadyConYard(const HouseClass* pHouse)
 {
 	for (const auto pConYard : pHouse->ConYards)
 	{
+		if (pConYard->IsUnderEMP() || pConYard->IsBeingWarpedOut() || pConYard->IsWarpingIn())
+			continue;
+
 		const auto mission = pConYard->GetCurrentMission();
 
 		if (mission != Mission::Construction && mission != Mission::Selling)
@@ -183,28 +188,43 @@ void HouseExt::UpdateAIDefenseQueue()
 		return;
 
 	const int yardTypeIndex = pThis->ProducingBuildingTypeIndex;
-	auto pYardType = GetBuildingType(yardTypeIndex);
+	const auto pYardType = GetBuildingType(yardTypeIndex);
 
 	// This one had no prerequisites when the Construction Yard started it. It may have them by now.
 	if (pYardType && pYardType->BuildCat == BuildCat::Combat)
 		return;
 
+	// The game forgets the type of a finished building as soon as it tries to place it, even if units are in the way.
+	for (const auto pConYard : pThis->ConYards)
+	{
+		const auto pFactory = pConYard->Factory;
+		const auto pBuilding = pFactory ? abstract_cast<BuildingClass*>(pFactory->Object) : nullptr;
+
+		if (pBuilding && pBuilding->Type->BuildCat == BuildCat::Combat)
+			return;
+	}
+
 	// Defenses are never more than one other building ahead of the base plan. Otherwise the AI would build all of them
 	// before it has the technology for the better ones.
+	constexpr int StopNode = -2;
 	const int currentNode = FindNextConYardNode(pThis, 0);
-	const int followingNode = currentNode >= 0 ? FindNextConYardNode(pThis, currentNode + 1) : -1;
-	const auto pNextYardType = currentNode >= 0
-		? GetBuildingType(pThis->Base.BaseNodes[currentNode].BuildingTypeIndex)
-		: nullptr;
+	const int nextTypeIndex = currentNode >= 0 ? pThis->Base.BaseNodes[currentNode].BuildingTypeIndex : -1;
+	const auto pNextYardType = GetBuildingType(nextTypeIndex);
 
-	const auto isPowerPlant = [](BuildingTypeClass* pType) { return pType && BuildingTypeExt::GetAIPower(pType) > 0; };
-	const bool awaitsPower = isPowerPlant(pYardType) || isPowerPlant(pNextYardType);
-
-	if (!pYardType)
-		pYardType = pNextYardType;
+	// The Construction Yard chooses first, so that the power it needs is known. It does so right after this.
+	if (!pYardType && pNextYardType)
+		return;
 
 	if (SavesCreditsForConYard(pThis, pYardType))
 		return;
+
+	// The game does not build anything behind a stop node.
+	const int followingNode = currentNode >= 0 && nextTypeIndex != StopNode
+		? FindNextConYardNode(pThis, currentNode + 1)
+		: currentNode;
+
+	const auto isPowerPlant = [](BuildingTypeClass* pType) { return pType && BuildingTypeExt::GetAIPower(pType) > 0; };
+	const bool awaitsPower = isPowerPlant(pYardType) || isPowerPlant(pNextYardType);
 
 	// Let the game choose the building.
 	AIDefenseQueueTemp::ForDefenses = true;
@@ -238,6 +258,32 @@ void HouseExt::UpdateAIDefenseQueue()
 	pFactory->Unsuspend(false);
 }
 
+// The game reserves a cell for the defense of a placeholder node when it is chosen. The Construction Yard does not know
+// about it and may have used it in the meantime. The game would give up the defense and build it again, for any free cell
+// near the base. Clearing the reserved cell gives it such a cell right away.
+static void ClearOccupiedBaseNode(HouseClass* pHouse, const BuildingTypeClass* pType)
+{
+	if (pType->Wall || pType->FirestormWall || pType->PowersUpBuilding[0])
+		return;
+
+	using GetNextNode = BaseNodeClass*(__thiscall*)(BaseClass*, int typeIndex);
+	const auto pNode = reinterpret_cast<GetNextNode>(0x42EB20)(&pHouse->Base, pType->ArrayIndex);
+
+	if (!pNode || pNode->MapCoords == CellStruct::Empty)
+		return;
+
+	for (auto pFoundation = pType->GetFoundationData(false); *pFoundation != CellStruct { 0x7FFF, 0x7FFF }; ++pFoundation)
+	{
+		const auto pCell = MapClass::Instance.TryGetCellAt(pNode->MapCoords + *pFoundation);
+
+		if (pCell && pCell->GetBuilding())
+		{
+			pNode->MapCoords = CellStruct::Empty;
+			return;
+		}
+	}
+}
+
 // Does what BuildingClass::UpdateFactory (0x4500F0) does for the Construction Yard of the AI.
 void HouseExt::PlaceAIDefense()
 {
@@ -257,8 +303,8 @@ void HouseExt::PlaceAIDefense()
 		return;
 
 	// Every building that is placed or given up makes the game forget what the Construction Yard builds, and lets an AI
-	// with few credits train units before the next building. It also lets another Construction Yard start to build if
-	// AllowParallelAIQueues only allows one.
+	// with few credits train units before the next building. With ForbidParallelAIQueues it also lets another Construction
+	// Yard start to build.
 	const int yardTypeIndex = pThis->ProducingBuildingTypeIndex;
 	const auto pBuildingYard = this->Factory_BuildingType;
 	const auto alternation = pThis->AIState_1E4;
@@ -266,6 +312,8 @@ void HouseExt::PlaceAIDefense()
 
 	if (!isLost)
 	{
+		ClearOccupiedBaseNode(pThis, pBuilding->Type);
+
 		AIDefenseQueueTemp::ForDefenses = true;
 		result = pConYard->KickOutUnit(pBuilding, CellStruct::Empty);
 		AIDefenseQueueTemp::ForDefenses = false;
@@ -282,6 +330,7 @@ void HouseExt::PlaceAIDefense()
 		{
 			VocClass::PlayIndexAtPos(pConYard->Type->CreateUnitSound, pConYard->Location);
 			pThis->RegisterJustBuilt(pBuilding);
+			pConYard->SendCommand(RadioCommand::RequestEndProduction, pConYard); // Plays the production animation
 			pFactory->CompletedProduction();
 		}
 		else
